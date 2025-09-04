@@ -3,9 +3,7 @@ import { ethers } from "ethers";
 import * as dotenv from "dotenv";
 import artifact from "../artifacts/contracts/ShipNFT.sol/ShipNFT.json"; // requires "resolveJsonModule": true in tsconfig
 
-dotenv.config({
-
-});
+dotenv.config({ quiet: true });
 
 async function main() {
 	const rpcUrl =
@@ -32,7 +30,7 @@ async function main() {
 	console.log("Deploy tx:", contract.deploymentTransaction()?.hash);
 
 	await contract.waitForDeployment();
-	console.log("ShipNFT deployed at:", await contract.getAddress());
+	console.log("ShipNFT contract deployed at:", await contract.getAddress());
 }
 
 main().catch((err) => {
