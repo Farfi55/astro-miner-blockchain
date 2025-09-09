@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "deploy:local": "dotenv -f .env.local run npx tsx scripts/deploy-ethers.ts",
-    "deploy:testnet": "dotenv -f .env.testnet run npx tsx scripts/deploy-ethers.ts",
-    "deploy:mainnet": "dotenv -f .env.mainnet run npx tsx scripts/deploy-ethers.ts",
+    "deploy:local": "dotenv -e .env.local -- npx tsx scripts/deploy-ethers.ts",
+    "deploy:testnet": "dotenv -e .env.testnet -- npx tsx scripts/deploy-ethers.ts",
+    "deploy:mainnet": "dotenv -e .env.mainnet -- npx tsx scripts/deploy-ethers.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
