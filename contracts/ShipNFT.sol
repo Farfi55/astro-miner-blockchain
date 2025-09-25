@@ -20,4 +20,25 @@ contract ShipNFT is ERC721URIStorage, Ownable {
         _setTokenURI(tokenId, tokenURI);
         return tokenId;
     }
+
+    function safeTransferWithFee(
+        address from,
+        address to,
+        uint256 tokenId
+    ) external payable {
+        require(msg.sender == to, "Only buyer can call this");
+        require(ownerOf(tokenId) == from, "Not owner");
+        require(msg.value > 0, "Must send ETH");
+
+        // 2.5% fee
+        uint256 fee = (msg.value * 25) / 1000;
+        uint256 sellerAmount = msg.value - fee;
+
+        // Send fee to contract owner (the game treasury)
+        payable(owner()).transfer(fee);
+        // Send rest to seller
+        payable(from).transfer(sellerAmount);
+
+        _safeTransfer(from, to, tokenId, "");
+    }
 }
