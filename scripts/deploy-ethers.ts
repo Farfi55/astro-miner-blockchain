@@ -1,7 +1,8 @@
 // scripts/deploy-ethers.ts
-import { ethers } from "ethers";
+import { ethers, NonceManager } from "ethers";
 import * as dotenv from "dotenv";
-import artifact from "../artifacts/contracts/ShipNFT.sol/ShipNFT.json"; // requires "resolveJsonModule": true in tsconfig
+import shipArtifact from "../artifacts/contracts/ShipNFT.sol/ShipNFT.json"; // requires "resolveJsonModule": true
+import marketplaceArtifact from "../artifacts/contracts/ShipMarketplace.sol/ShipMarketplace.json";
 
 dotenv.config({ quiet: true });
 
@@ -18,19 +19,44 @@ async function main() {
 
 	const provider = new ethers.JsonRpcProvider(rpcUrl);
 	const wallet = new ethers.Wallet(privateKey, provider);
+	const managedWallet = new NonceManager(wallet);
 
 	const network = await provider.getNetwork();
 	console.log(`Deployer: ${wallet.address}`);
 	console.log(`Network: chainId=${network.chainId} name=${network.name}`);
 
-	const { abi, bytecode } = artifact as { abi: object[]; bytecode: string };
-	const factory = new ethers.ContractFactory(abi, bytecode, wallet);
+	// --- Deploy ShipNFT ---
+	const { abi: shipAbi, bytecode: shipBytecode } = shipArtifact as {
+		abi: object[];
+		bytecode: string;
+	};
+	const shipFactory = new ethers.ContractFactory(shipAbi, shipBytecode, managedWallet);
 
-	const contract = await factory.deploy(); // ShipNFT has no constructor args
-	console.log("Deploy tx:", contract.deploymentTransaction()?.hash);
+	const ship = await shipFactory.deploy();
+	console.log("ShipNFT deploy tx:", ship.deploymentTransaction()?.hash);
 
-	await contract.waitForDeployment();
-	console.log("ShipNFT contract deployed at:", await contract.getAddress());
+	await ship.waitForDeployment();
+	const shipAddress = await ship.getAddress();
+	console.log("✅ ShipNFT deployed at:", shipAddress);
+
+	// --- Deploy ShipMarketplace ---
+	const { abi: marketAbi, bytecode: marketBytecode } = marketplaceArtifact as {
+		abi: object[];
+		bytecode: string;
+	};
+	const marketFactory = new ethers.ContractFactory(marketAbi, marketBytecode, managedWallet);
+
+	// Marketplace constructor expects ShipNFT contract address
+	const marketplace = await marketFactory.deploy(shipAddress);
+	console.log("ShipMarketplace deploy tx:", marketplace.deploymentTransaction()?.hash);
+
+	await marketplace.waitForDeployment();
+	const marketplaceAddress = await marketplace.getAddress();
+	console.log("✅ ShipMarketplace deployed at:", marketplaceAddress);
+
+	console.log("\nDeployment complete:");
+	console.log(`SHIP_CONTRACT=${shipAddress}`);
+	console.log(`MARKETPLACE_CONTRACT=${marketplaceAddress}`);
 }
 
 main().catch((err) => {
